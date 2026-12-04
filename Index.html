@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samsung Inventory AI Agent</title>
+<style>
+:root{--navy:#101b35;--blue:#315efb;--cyan:#17b8c8;--bg:#f4f6fb;--ink:#18233b;--muted:#71809b;--line:#e7ebf3;--green:#15966b;--amber:#d98b16;--red:#d94b55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}
+.app{display:flex;min-height:100vh}.sidebar{width:235px;background:var(--navy);color:#fff;padding:25px 17px;flex-shrink:0}.brand{font-size:19px;font-weight:800;letter-spacing:.2px;padding:4px 10px 30px}.brand span{color:#69d8e0}.navlabel{color:#8090b2;font-size:10px;letter-spacing:1.5px;padding:12px 12px 8px}.nav a{display:block;color:#cbd4e7;text-decoration:none;padding:11px 12px;border-radius:9px;margin:3px 0}.nav a.active,.nav a:hover{background:#263656;color:#fff}.sidefoot{margin-top:45px;padding:12px;color:#9eacc6;font-size:11px;border-top:1px solid #34415c}
+main{flex:1;min-width:0;padding:28px 32px 50px;max-width:1600px;margin:auto;width:100%}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.eyebrow{color:var(--blue);font-weight:700;font-size:11px;letter-spacing:1.3px}.top h1{font-size:26px;margin:4px 0}.sub{color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap}button{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;background:var(--blue);color:white}button.secondary{background:white;color:var(--ink);border:1px solid var(--line)}button.danger{background:#fff0f1;color:var(--red)}button:hover{filter:brightness(.97)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:19px}.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #15254a08}.kpi-label{font-size:12px;color:var(--muted)}.kpi{font-size:27px;font-weight:800;margin:7px 0 2px}.kpi-note{font-size:11px;color:var(--muted)}.kpi-icon{float:right;background:#eef2ff;color:var(--blue);border-radius:9px;padding:8px}.redtxt{color:var(--red)}.greentxt{color:var(--green)}
+.layout{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;margin-bottom:16px}.panel{margin-bottom:16px}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.panel h2{font-size:16px;margin:0}.muted{color:var(--muted);font-size:12px}
+.alert{display:flex;gap:11px;padding:12px;border-radius:10px;background:#fff7e8;border:1px solid #f6e5c4;margin:9px 0}.alert.critical{background:#fff0f1;border-color:#f5d4d7}.alert .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);margin-top:5px;flex-shrink:0}.alert.critical .dot{background:var(--red)}.alert strong{display:block;font-size:12px}.alert small{color:var(--muted)}
+.barrow{margin:13px 0}.barlabel{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}.track{height:8px;border-radius:10px;background:#edf0f6;overflow:hidden}.fill{height:100%;border-radius:10px;background:var(--blue)}.fill.low{background:var(--red)}.fill.warn{background:var(--amber)}
+table{width:100%;border-collapse:collapse;min-width:720px}th{text-align:left;color:var(--muted);font-size:11px;font-weight:650;background:#fafbfe}th,td{padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}td{font-size:12px}tr:last-child td{border-bottom:0}.tablewrap{overflow-x:auto}.product{font-weight:700}.sku{font-size:10px;color:var(--muted)}.pill{padding:4px 8px;border-radius:20px;font-size:10px;font-weight:700}.pill.ok{background:#e8f7f0;color:var(--green)}.pill.warn{background:#fff4df;color:#aa6b08}.pill.low{background:#ffeaec;color:var(--red)}
+.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.field input,.field select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:white;color:var(--ink)}.form-actions{display:flex;gap:9px;margin-top:15px}.note{font-size:11px;color:var(--muted);margin-top:10px}.insight{background:#eef4ff;border:1px solid #dbe6ff;padding:14px;border-radius:10px;margin:9px 0;font-size:12px}.insight strong{color:#244bd0}.empty{color:var(--muted);padding:18px;text-align:center}
+footer{text-align:center;color:#9aa5b8;font-size:11px;padding:12px}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.sidebar{width:190px}main{padding:22px}}
+@media(max-width:650px){.app{display:block}.sidebar{width:100%;padding:12px 14px}.brand{padding:5px 8px 10px}.nav{display:flex;overflow:auto}.navlabel,.sidefoot{display:none}.nav a{white-space:nowrap;padding:8px 10px}.top{align-items:flex-start;flex-direction:column}main{padding:18px 13px}.cards{gap:9px}.card{padding:13px}.kpi{font-size:22px}.formgrid{grid-template-columns:1fr 1fr}.top h1{font-size:22px}}
+
+/* Offline inventory assistant */
+.chat-launch{position:fixed;right:24px;bottom:22px;z-index:50;border-radius:28px;padding:13px 18px;box-shadow:0 8px 28px #17264b35;display:flex;align-items:center;gap:9px}
+.chat-panel{position:fixed;right:24px;bottom:82px;width:min(390px,calc(100vw - 28px));height:520px;max-height:calc(100vh - 115px);background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 18px 60px #14244830;z-index:51;display:none;flex-direction:column;overflow:hidden}
+.chat-panel.open{display:flex}.chat-head{background:var(--navy);color:white;padding:15px 16px;display:flex;justify-content:space-between;align-items:center}
+.chat-head strong{font-size:14px}.chat-head small{display:block;color:#b7c5df;font-size:10px;margin-top:3px}
+.offline-tag{font-size:9px;background:#dff8ed;color:#08744f;padding:4px 7px;border-radius:20px;font-weight:800;letter-spacing:.4px}
+.chat-close{background:transparent;color:white;font-size:20px;padding:2px 7px}
+.chat-body{padding:13px;overflow-y:auto;flex:1;background:#f8faff}
+.chat-msg{max-width:88%;padding:10px 12px;border-radius:12px;margin:8px 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-msg.bot{background:white;border:1px solid var(--line);border-top-left-radius:4px;color:var(--ink)}
+.chat-msg.user{background:#eaf0ff;color:#2346ba;margin-left:auto;border-top-right-radius:4px}
+.chat-suggestions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.chat-suggestions button{font-size:10px;padding:7px 9px;background:white;color:#3555b8;border:1px solid #dce5ff;border-radius:20px}
+.chat-compose{display:flex;gap:8px;padding:11px;border-top:1px solid var(--line);background:white}
+.chat-compose input{min-width:0;flex:1;border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit;font-size:12px}
+.chat-compose button{padding:0 14px}
+@media(max-width:650px){.chat-launch{right:14px;bottom:14px}.chat-panel{right:10px;bottom:75px;width:calc(100vw - 20px);height:min(520px,calc(100vh - 95px))}}
+
+</style></head>
+<body><div class="app">
+<aside class="sidebar"><div class="brand">SAMSUNG <span>INVENTORY AI</span></div><div class="navlabel">WORKSPACE</div><nav class="nav"><a class="active" href="#dashboard">▦ &nbsp; Dashboard</a><a href="#inventory">▤ &nbsp; Inventory</a><a href="#alerts">♧ &nbsp; Alerts</a><a href="#forecast">⌁ &nbsp; Forecast</a><a href="#update">＋ &nbsp; Update stock</a></nav><div class="sidefoot">COLLEGE PROJECT PROTOTYPE<br>Inventory intelligence • v1.0</div></aside>
+<main>
+<header class="top"><div><div class="eyebrow">INVENTORY CONTROL CENTRE</div><h1>Inventory overview</h1><div class="sub">Monitor stock, prevent shortages and plan replenishment.</div></div><div class="actions"><button class="secondary" id="resetBtn">Reset sample data</button><button id="exportBtn">Export CSV ↓</button></div></header>
+<section id="dashboard" class="cards">
+<div class="card"><span class="kpi-icon">▦</span><div class="kpi-label">Total units in stock</div><div class="kpi" id="totalUnits">—</div><div class="kpi-note">Across all tracked products</div></div>
+<div class="card"><span class="kpi-icon">◈</span><div class="kpi-label">Inventory value</div><div class="kpi" id="stockValue">—</div><div class="kpi-note">Based on entered unit cost</div></div>
+<div class="card"><span class="kpi-icon">⚑</span><div class="kpi-label">Products needing attention</div><div class="kpi redtxt" id="attention">—</div><div class="kpi-note">At or below safety stock</div></div>
+<div class="card"><span class="kpi-icon">◷</span><div class="kpi-label">Healthy stock items</div><div class="kpi greentxt" id="healthy">—</div><div class="kpi-note">Above safety stock level</div></div>
+</section>
+<div class="layout">
+<section class="panel" id="alerts"><div class="panelhead"><div><h2>AI stock alerts</h2><div class="muted">Products approaching or below safety stock</div></div><span class="pill warn" id="alertCount">0 alerts</span></div><div id="alertList"></div></section>
+<section class="panel" id="forecast"><div class="panelhead"><div><h2>Stock health</h2><div class="muted">Current units compared with safety stock</div></div></div><div id="healthBars"></div></section>
+</div>
+<section class="panel" id="inventory"><div class="panelhead"><div><h2>Product inventory</h2><div class="muted">Edit the sample data below using the stock update form.</div></div><span class="muted">10 tracked products</span></div><div class="tablewrap"><table><thead><tr><th>PRODUCT</th><th>ON HAND</th><th>SAFETY STOCK</th><th>DAILY DEMAND</th><th>DAYS LEFT</th><th>STATUS</th><th>REORDER QTY</th></tr></thead><tbody id="inventoryRows"></tbody></table></div></section>
+<div class="layout">
+<section class="panel"><div class="panelhead"><div><h2>AI inventory assistant</h2><div class="muted">Automated insights based on your latest stock inputs</div></div></div><div id="insights"></div><div class="note">Prediction method: estimated days remaining = current stock ÷ average daily demand. This is a simple planning forecast, not a machine-learning model.</div></section>
+<section class="panel" id="update"><div class="panelhead"><div><h2>Update inventory</h2><div class="muted">Record a delivery, sale or stock correction.</div></div></div>
+<div class="formgrid">
+<div class="field"><label>Product</label><select id="productSelect"></select></div>
+<div class="field"><label>Stock change (+ receipt / − sale)</label><input id="changeQty" type="number" placeholder="e.g. 25"></div>
+<div class="field"><label>Daily demand (units)</label><input id="demandInput" type="number" min="0" step="1"></div>
+<div class="field"><label>Safety stock (units)</label><input id="safetyInput" type="number" min="0" step="1"></div>
+<div class="field"><label>Lead time (days)</label><input id="leadInput" type="number" min="0" step="1"></div>
+<div class="field"><label>Unit cost (₹)</label><input id="costInput" type="number" min="0" step="1"></div>
+</div><div class="form-actions"><button id="saveBtn">Save stock update</button><button class="secondary" id="applySettings">Update planning values</button></div><div class="note" id="formMessage">Choose a product to view its current planning values.</div></section>
+</div>
+<footer>Samsung Inventory AI • Demonstration website • Sample figures are fictional and can be replaced with your actual stock data.</footer>
+</main></div>
+
+<div class="chat-panel" id="chatPanel" role="dialog" aria-label="Offline inventory assistant">
+  <div class="chat-head">
+    <div><strong>Ask the Inventory Agent</strong><small>Answers using your saved inventory data</small></div>
+    <div style="display:flex;align-items:center;gap:8px"><span class="offline-tag">● OFFLINE</span><button class="chat-close" id="chatClose" aria-label="Close chat">×</button></div>
+  </div>
+  <div class="chat-body" id="chatBody">
+    <div class="chat-msg bot">Hi! I’m your Samsung Inventory Assistant. I work offline using the stock data saved in this browser. Ask me about low stock, predictions, reorder quantities or any product.</div>
+    <div class="chat-suggestions">
+      <button data-prompt="Which products are low on stock?">Low-stock products</button>
+      <button data-prompt="Which product will run out first?">Run out first</button>
+      <button data-prompt="Show my inventory summary">Inventory summary</button>
+      <button data-prompt="What should I reorder?">What to reorder?</button>
+    </div>
+  </div>
+  <form class="chat-compose" id="chatForm">
+    <input id="chatInput" autocomplete="off" placeholder="Ask about your inventory..." aria-label="Ask the inventory agent">
+    <button type="submit">Send</button>
+  </form>
+</div>
+<button class="chat-launch" id="chatLaunch" aria-expanded="false"><span>✦</span> Ask the Agent</button>
+
+<script>
+const starter=[
+["Galaxy S25","SM-S25",42,20,8,5,72000],["Galaxy A56","SM-A56",85,25,12,4,39000],
+["Galaxy Z Fold","SM-ZF",18,10,3,7,165000],["Galaxy Tab S10","SM-T10",31,12,4,6,68000],
+["Galaxy Watch Ultra","SM-WU",24,10,3,5,59000],["Galaxy Buds3 Pro","SM-B3",64,20,7,4,18000],
+["Samsung QLED TV","SM-TV",15,8,2,10,95000],["Galaxy Book","SM-GB",22,10,3,8,89000],
+["Samsung T7 SSD","SM-T7",55,15,5,6,12500],["Samsung 990 Pro","SM-990",28,10,3,7,18500]
+];
+let products;
+try{products=JSON.parse(localStorage.getItem("samsungInventoryAgent"))||starter.map(x=>({name:x[0],sku:x[1],stock:x[2],safety:x[3],demand:x[4],lead:x[5],cost:x[6]}))}catch(e){products=starter.map(x=>({name:x[0],sku:x[1],stock:x[2],safety:x[3],demand:x[4],lead:x[5],cost:x[6]}))}
+const money=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const days=p=>p.demand>0?p.stock/p.demand:Infinity;
+const status=p=>p.stock<=p.safety?"Low stock":p.stock<=p.safety+p.demand*p.lead?"Watch":"Healthy";
+const reorder=p=>Math.max(0,Math.ceil(p.demand*p.lead+p.safety-p.stock));
+function save(){localStorage.setItem("samsungInventoryAgent",JSON.stringify(products))}
+function render(){
+ let total=products.reduce((s,p)=>s+p.stock,0),value=products.reduce((s,p)=>s+p.stock*p.cost,0),low=products.filter(p=>p.stock<=p.safety);
+ document.getElementById("totalUnits").textContent=total.toLocaleString("en-IN");document.getElementById("stockValue").textContent=money(value);
+ document.getElementById("attention").textContent=low.length;document.getElementById("healthy").textContent=products.length-low.length;
+ document.getElementById("alertCount").textContent=low.length+" alerts";
+ document.getElementById("alertList").innerHTML=products.filter(p=>status(p)!=="Healthy").sort((a,b)=>a.stock-a.safety-(b.stock-b.safety)).map(p=>`<div class="alert ${status(p)==="Low stock"?"critical":""}"><span class="dot"></span><div><strong>${p.name}: ${status(p)==="Low stock"?"Safety stock reached":"Reorder planning recommended"}</strong><small>Available ${p.stock} units • Safety stock ${p.safety} • Suggested reorder ${reorder(p)} units</small></div></div>`).join("")||'<div class="empty">All products are above their reorder warning levels. Great work!</div>';
+ document.getElementById("healthBars").innerHTML=products.map(p=>{let pct=Math.min(100,p.stock/Math.max(1,p.safety*2)*100);return `<div class="barrow"><div class="barlabel"><span>${p.name}</span><b>${p.stock} units</b></div><div class="track"><div class="fill ${status(p)==="Low stock"?"low":status(p)==="Watch"?"warn":""}" style="width:${pct}%"></div></div></div>`}).join("");
+ document.getElementById("inventoryRows").innerHTML=products.map((p,i)=>`<tr><td><div class="product">${p.name}</div><div class="sku">${p.sku}</div></td><td><b>${p.stock}</b></td><td>${p.safety}</td><td>${p.demand}</td><td>${Number.isFinite(days(p))?days(p).toFixed(1)+" days":"—"}</td><td><span class="pill ${status(p)==="Low stock"?"low":status(p)==="Watch"?"warn":"ok"}">${status(p)}</span></td><td>${reorder(p)} units</td></tr>`).join("");
+ let insights=products.map(p=>({p,d:days(p)})).sort((a,b)=>a.d-b.d).slice(0,4);
+ document.getElementById("insights").innerHTML=insights.map(({p,d})=>`<div class="insight"><strong>${p.name}</strong><br>${d===Infinity?"No daily demand entered.":`At ${p.demand} units/day, stock may last about ${d.toFixed(1)} days.`} ${p.stock<=p.safety?"<b>Replenishment needed now.</b>":`Suggested reorder: ${reorder(p)} units.`}</div>`).join("");
+ const sel=document.getElementById("productSelect"),old=sel.value;sel.innerHTML=products.map((p,i)=>`<option value="${i}">${p.name}</option>`).join("");if(old)sel.value=old;loadSelected();
+}
+function loadSelected(){let p=products[+document.getElementById("productSelect").value||0];if(!p)return;document.getElementById("demandInput").value=p.demand;document.getElementById("safetyInput").value=p.safety;document.getElementById("leadInput").value=p.lead;document.getElementById("costInput").value=p.cost;document.getElementById("formMessage").textContent=`Current stock: ${p.stock} units. Use a positive number for incoming stock and a negative number for sold/removed stock.`}
+document.getElementById("productSelect").addEventListener("change",loadSelected);
+document.getElementById("saveBtn").onclick=()=>{let p=products[+document.getElementById("productSelect").value],change=Number(document.getElementById("changeQty").value);if(!Number.isFinite(change)||document.getElementById("changeQty").value===""){msg("Enter a stock change first.");return}if(p.stock+change<0){msg("Stock cannot become negative.");return}p.stock+=change;apply();document.getElementById("changeQty").value="";msg(`Saved. ${p.name} now has ${p.stock} units.`)};
+document.getElementById("applySettings").onclick=()=>{let p=products[+document.getElementById("productSelect").value];p.demand=Math.max(0,Number(document.getElementById("demandInput").value)||0);p.safety=Math.max(0,Number(document.getElementById("safetyInput").value)||0);p.lead=Math.max(0,Number(document.getElementById("leadInput").value)||0);p.cost=Math.max(0,Number(document.getElementById("costInput").value)||0);apply();msg("Planning values updated.")};
+function apply(){save();render()}function msg(s){document.getElementById("formMessage").textContent=s}
+document.getElementById("resetBtn").onclick=()=>{if(confirm("Reset all inventory to the original sample figures?")){products=starter.map(x=>({name:x[0],sku:x[1],stock:x[2],safety:x[3],demand:x[4],lead:x[5],cost:x[6]}));apply();msg("Sample data restored.")}};
+document.getElementById("exportBtn").onclick=()=>{let rows=[["Product","SKU","Stock","Safety stock","Daily demand","Lead time days","Unit cost INR","Days remaining","Status","Suggested reorder"],...products.map(p=>[p.name,p.sku,p.stock,p.safety,p.demand,p.lead,p.cost,Number.isFinite(days(p))?days(p).toFixed(1):"",status(p),reorder(p)])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="samsung_inventory_report.csv";a.click();URL.revokeObjectURL(a.href)};
+render();
+
+// Offline assistant: intent-based answers generated locally from current inventory data.
+// No internet connection, API key, or external AI service is required.
+const chatPanel=document.getElementById("chatPanel");
+const chatLaunch=document.getElementById("chatLaunch");
+const chatBody=document.getElementById("chatBody");
+const chatInput=document.getElementById("chatInput");
+function addChatMessage(text,who){
+  const el=document.createElement("div");
+  el.className="chat-msg "+who;
+  el.textContent=text;
+  chatBody.appendChild(el);
+  chatBody.scrollTop=chatBody.scrollHeight;
+}
+function formatDays(p){
+  const d=days(p);
+  return Number.isFinite(d)?d.toFixed(1)+" days":"not available (daily demand is zero)";
+}
+function inventoryAnswer(raw){
+  const q=raw.toLowerCase().replace(/[^\w\s.-]/g," ").replace(/\s+/g," ").trim();
+  const total=products.reduce((s,p)=>s+p.stock,0);
+  const value=products.reduce((s,p)=>s+p.stock*p.cost,0);
+  const low=products.filter(p=>p.stock<=p.safety);
+  const watch=products.filter(p=>status(p)==="Watch");
+  const sorted=[...products].filter(p=>p.demand>0).sort((a,b)=>days(a)-days(b));
+  const found=products.find(p=>q.includes(p.name.toLowerCase())||q.includes(p.sku.toLowerCase()));
+  if(/help|what can you|what do you do|examples/.test(q))
+    return "You can ask me:\n• Which products are low on stock?\n• Which product will run out first?\n• How many days will Galaxy S25 stock last?\n• What is the reorder quantity for Galaxy Buds3 Pro?\n• Show inventory summary or total stock value.\n\nI work offline with rule-based responses from this browser’s saved data.";
+  if(found){
+    if(/reorder|order|buy|purchase|restock|quantity/.test(q))
+      return `${found.name} reorder analysis:\nCurrent stock: ${found.stock} units\nSafety stock: ${found.safety} units\nDaily demand: ${found.demand} units\nLead time: ${found.lead} days\nSuggested reorder: ${reorder(found)} units\nStatus: ${status(found)}.\n\nThis suggestion covers expected lead-time demand plus safety stock.`;
+    if(/safety/.test(q))
+      return `${found.name} has ${found.stock} units in stock and a safety-stock target of ${found.safety} units. ${found.stock<=found.safety?"It has reached or fallen below safety stock. Replenishment is needed.":"It is "+(found.stock-found.safety)+" units above safety stock."}`;
+    if(/demand|daily|sales rate/.test(q))
+      return `${found.name} has an entered average demand of ${found.demand} units per day. At this rate, the current ${found.stock} units may last about ${formatDays(found)}.`;
+    return `${found.name} (${found.sku})\nStock on hand: ${found.stock} units\nSafety stock: ${found.safety} units\nDaily demand: ${found.demand} units\nEstimated days remaining: ${formatDays(found)}\nLead time: ${found.lead} days\nStatus: ${status(found)}\nSuggested reorder: ${reorder(found)} units.`;
+  }
+  if(/low stock|below safety|safety stock|shortage|critical|alert/.test(q)){
+    if(!low.length)return "Good news! No product is currently at or below its safety-stock level. "+(watch.length?watch.length+" product(s) are in the watch zone and may need attention soon.":"All products are above their warning levels.");
+    return "Products at or below safety stock:\n"+low.map(p=>`• ${p.name}: ${p.stock} in stock (safety: ${p.safety}); suggested reorder ${reorder(p)} units.`).join("\n");
+  }
+  if(/run out|finish first|deplete|last longest|days left|days remaining|prediction|predict|forecast/.test(q)){
+    if(!sorted.length)return "I need a daily-demand value above zero to estimate which product may run out first.";
+    return "Estimated stock runway, from shortest to longest:\n"+sorted.slice(0,5).map((p,i)=>`${i+1}. ${p.name}: ${formatDays(p)} (${p.stock} units at ${p.demand}/day).`).join("\n")+"\n\nThese are simple estimates based on the daily demand values you entered.";
+  }
+  if(/reorder|restock|what should i order|purchase/.test(q)){
+    const needs=products.filter(p=>reorder(p)>0).sort((a,b)=>reorder(b)-reorder(a));
+    return needs.length?"Suggested replenishment:\n"+needs.map(p=>`• ${p.name}: order about ${reorder(p)} units.`).join("\n"):"No replenishment is currently suggested by the reorder-point calculation.";
+  }
+  if(/value|worth|rupee|cost/.test(q))return `Estimated inventory value: ${money(value)} across ${products.length} products. This uses the unit costs entered in the inventory form.`;
+  if(/total|summary|overview|how many|inventory/.test(q))
+    return `Inventory summary:\nProducts tracked: ${products.length}\nTotal units: ${total.toLocaleString("en-IN")}\nEstimated inventory value: ${money(value)}\nAt/below safety stock: ${low.length}\nWatch-list products: ${watch.length}\nHealthy products: ${products.length-low.length-watch.length}.`;
+  if(/hello|hi|hey/.test(q))return "Hello! Ask me about your Samsung stock, safety-stock alerts, stock predictions or reorder recommendations. Type “help” to see examples.";
+  return "I couldn’t match that question to an inventory task. Try asking about a product name, low stock, days remaining, reorder quantity, total stock or inventory value. Type “help” for examples.";
+}
+function sendChat(text){
+  const question=(text||"").trim();if(!question)return;
+  addChatMessage(question,"user");
+  addChatMessage(inventoryAnswer(question),"bot");
+}
+chatLaunch.addEventListener("click",()=>{chatPanel.classList.add("open");chatLaunch.setAttribute("aria-expanded","true");chatInput.focus()});
+document.getElementById("chatClose").addEventListener("click",()=>{chatPanel.classList.remove("open");chatLaunch.setAttribute("aria-expanded","false")});
+document.getElementById("chatForm").addEventListener("submit",e=>{e.preventDefault();sendChat(chatInput.value);chatInput.value=""});
+chatBody.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>sendChat(b.dataset.prompt)));
+
+</script></body></html>
